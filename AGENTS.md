@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Market data comes from free keyless APIs: DexScreener in the browser, RugCheck + GeckoTerminal via server functions in src/lib/market.functions.ts — avoids CORS and keys.
+- Watchlist is stored in localStorage (no accounts yet) — keep reads in useEffect to avoid hydration mismatch.
