@@ -9,13 +9,14 @@ import { cn } from "@/lib/utils";
 import { TokenAvatar } from "./TokenAvatar";
 import { Change } from "./Change";
 import { Copy } from "./Copy";
+import { ProChart } from "./ProChart";
 
 type TF = "m5" | "h1" | "h6" | "h24";
 const TFL: Record<TF, string> = { m5: "5m", h1: "1h", h6: "6h", h24: "24h" };
 
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div className="rounded-md border border-border bg-card px-3 py-2">
+    <div className="glass group rounded-xl px-3 py-2.5 transition hover:-translate-y-0.5 hover:glow">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="num mt-0.5 text-sm font-semibold">{value}</div>
       {sub && <div className="num text-[11px] text-muted-foreground">{sub}</div>}
@@ -50,13 +51,13 @@ export function TokenDetail({ token }: { token: Token }) {
       {/* Header */}
       <div className="relative border-b border-border">
         {p.info?.header && (
-          <img src={p.info.header} alt="" className="absolute inset-0 h-full w-full object-cover opacity-15" />
+          <img src={p.info.header} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
         )}
         <div className="relative flex flex-wrap items-center gap-4 px-5 py-4">
-          <TokenAvatar src={p.info?.imageUrl} symbol={p.baseToken.symbol} className="h-14 w-14 rounded-lg" />
+          <TokenAvatar src={p.info?.imageUrl} symbol={p.baseToken.symbol} className="glow h-16 w-16 rounded-2xl" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold tracking-tight">{p.baseToken.symbol}</h1>
+              <h1 className="font-display text-2xl font-bold">{p.baseToken.symbol}</h1>
               <span className="truncate text-sm text-muted-foreground">{p.baseToken.name}</span>
               <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] uppercase text-muted-foreground">{p.dexId}</span>
             </div>
@@ -69,7 +70,7 @@ export function TokenDetail({ token }: { token: Token }) {
             </div>
           </div>
           <div className="ml-auto text-right">
-            <div className="num text-2xl font-bold">{price(p.priceUsd)}</div>
+            <div className="num text-3xl font-semibold text-gradient">{price(p.priceUsd)}</div>
             <div className="flex justify-end gap-3 text-xs">
               {(Object.keys(TFL) as TF[]).map((k) => (
                 <span key={k} className="text-muted-foreground">{TFL[k]} <Change v={p.priceChange[k]} /></span>
@@ -77,12 +78,12 @@ export function TokenDetail({ token }: { token: Token }) {
             </div>
           </div>
           <div className="flex w-full flex-wrap gap-2">
-            <a href={`https://jup.ag/swap/SOL-${token.mint}`} target="_blank" rel="noreferrer" className="glow rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground">Trade on Jupiter</a>
+            <a href={`https://jup.ag/swap/SOL-${token.mint}`} target="_blank" rel="noreferrer" className="glow rounded-lg bg-gradient-brand px-4 py-1.5 text-xs font-bold text-primary-foreground transition hover:brightness-110">Trade on Jupiter</a>
             {[
               ["DexScreener", p.url], ["Solscan", `https://solscan.io/token/${token.mint}`],
               ["Birdeye", `https://birdeye.so/token/${token.mint}?chain=solana`], ["RugCheck", `https://rugcheck.xyz/tokens/${token.mint}`],
             ].map(([l, u]) => (
-              <a key={l} href={u} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-md border border-border bg-secondary px-3 py-1.5 text-xs font-medium hover:bg-accent">
+              <a key={l} href={u} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 glass rounded-lg px-3 py-1.5 text-xs font-medium transition hover:text-primary">
                 {l} <ExternalLink className="h-3 w-3" />
               </a>
             ))}
@@ -104,19 +105,12 @@ export function TokenDetail({ token }: { token: Token }) {
 
       {/* Chart */}
       <div className="px-4">
-        <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <iframe
-            key={p.pairAddress}
-            title="Price chart"
-            src={`https://dexscreener.com/solana/${p.pairAddress}?embed=1&loadChartSettings=0&trades=0&tabs=0&info=0&chartLeftToolbar=0&chartTheme=dark&theme=dark&chartStyle=1&chartType=usd&interval=15`}
-            className="h-[460px] w-full"
-          />
-        </div>
+        <ProChart pair={p.pairAddress} symbol={p.baseToken.symbol} supply={p.marketCap && p.priceUsd ? p.marketCap / Number(p.priceUsd) : null} />
       </div>
 
       {/* Txns */}
       <div className="px-4 pt-4">
-        <div className="rounded-lg border border-border bg-card p-3">
+        <div className="glass rounded-2xl p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">Transactions</span>
             <div className="flex gap-0.5 rounded-md bg-muted p-0.5">
@@ -141,7 +135,7 @@ export function TokenDetail({ token }: { token: Token }) {
         <div className="flex gap-1 border-b border-border">
           {([["trades", "Live trades"], ["holders", "Top holders"], ["security", "Security"], ["pools", `Pools (${token.pairs.length})`]] as const).map(([k, l]) => (
             <button key={k} onClick={() => setTab(k)}
-              className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", tab === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{l}</button>
+              className={cn("-mb-px border-b-2 px-3 py-2 font-display text-xs transition", tab === k ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{l}</button>
           ))}
         </div>
 

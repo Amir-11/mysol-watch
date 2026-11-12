@@ -83,3 +83,25 @@ export const getTrades = createServerFn({ method: "GET" })
       return [];
     }
   });
+
+export type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
+const TFS = {
+  "1m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15],
+  "1h": ["hour", 1], "4h": ["hour", 4], "1d": ["day", 1],
+} as const;
+export type ChartTF = keyof typeof TFS;
+
+export const getOhlcv = createServerFn({ method: "GET" })
+  .inputValidator((d: { pair: string; tf: ChartTF }) => ({ pair: mint.parse(d.pair), tf: z.enum(["1m", "5m", "15m", "1h", "4h", "1d"]).parse(d.tf) }))
+  .handler(async ({ data }): Promise<Candle[]> => {
+    const [unit, agg] = TFS[data.tf];
+    try {
+      const d = await getJson(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${data.pair}/ohlcv/${unit}?aggregate=${agg}&limit=300&currency=usd`);
+      const list: number[][] = d.data?.attributes?.ohlcv_list ?? [];
+      return list
+        .map(([t, o, h, l, c, v]) => ({ time: t!, open: o!, high: h!, low: l!, close: c!, volume: v! }))
+        .sort((a, b) => a.time - b.time);
+    } catch {
+      return [];
+    }
+  });

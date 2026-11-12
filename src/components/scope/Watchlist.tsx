@@ -52,15 +52,15 @@ export function Watchlist(props: {
   };
 
   return (
-    <aside className="flex h-full min-h-0 flex-col border-r border-border bg-sidebar">
+    <aside className="flex h-full min-h-0 flex-col border-r border-border bg-sidebar backdrop-blur-xl">
       <form onSubmit={submit} className="border-b border-border p-3">
         <div className="flex gap-2">
           <input
             value={ca} onChange={(e) => { setCa(e.target.value); setErr(""); }}
             placeholder="Paste contract address (CA)…"
-            className="num min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-xs outline-none placeholder:font-sans placeholder:text-muted-foreground focus:border-primary"
+            className="num min-w-0 flex-1 rounded-lg border border-input bg-muted px-3 py-2.5 transition focus:glow text-xs outline-none placeholder:font-sans placeholder:text-muted-foreground focus:border-primary"
           />
-          <button type="submit" className="inline-flex items-center gap-1 rounded-md bg-primary px-3 text-sm font-semibold text-primary-foreground transition hover:brightness-110">
+          <button type="submit" className="glow inline-flex items-center gap-1 rounded-lg bg-gradient-brand px-3 text-sm font-bold text-primary-foreground transition hover:brightness-110">
             <Plus className="h-4 w-4" /> Add
           </button>
         </div>
@@ -99,9 +99,9 @@ export function Watchlist(props: {
           return (
             <div key={m} onClick={() => props.onSelect(m)}
               className={cn("group grid cursor-pointer grid-cols-[1fr_auto_auto] items-center gap-2 border-l-2 px-3 py-2.5 transition-colors hover:bg-accent/60",
-                selected === m ? "border-primary bg-accent/70" : "border-transparent")}>
+                selected === m ? "border-primary bg-gradient-to-r from-primary/15 to-transparent" : "border-transparent")}>
               <div className="flex min-w-0 items-center gap-2.5">
-                <TokenAvatar src={p?.info?.imageUrl} symbol={p?.baseToken.symbol ?? "?"} className="h-9 w-9" />
+                <TokenAvatar src={p?.info?.imageUrl} symbol={p?.baseToken.symbol ?? "?"} className="h-9 w-9 rounded-full" />
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-sm font-semibold">{p?.baseToken.symbol ?? (loading ? "Loading…" : "Not found")}</span>
