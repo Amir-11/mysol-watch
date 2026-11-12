@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-export function TokenAvatar({ src, symbol, className }: { src?: string; symbol: string; className?: string }) {
+export function TokenAvatar({ src, symbol, className }: { src?: string | undefined; symbol: string; className?: string }) {
   const [err, setErr] = useState(false);
   return (
     <div className={cn("relative shrink-0 overflow-hidden rounded-md bg-secondary ring-1 ring-border", className)}>

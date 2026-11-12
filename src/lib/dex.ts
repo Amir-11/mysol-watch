@@ -30,7 +30,7 @@ export async function fetchTokens(mints: string[]): Promise<Record<string, Token
   }
   for (const t of Object.values(out)) {
     t.pairs.sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0));
-    t.best = t.pairs[0];
+    t.best = t.pairs[0]!;
   }
   return out;
 }

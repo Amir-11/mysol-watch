@@ -14,7 +14,7 @@ export function price(p?: string | number | null) {
   if (!p || !isFinite(n)) return "—";
   if (n >= 1) return "$" + n.toLocaleString("en", { maximumFractionDigits: 4 });
   if (n >= 0.001) return "$" + n.toPrecision(4);
-  const s = n.toFixed(20).split(".")[1];
+  const s = n.toFixed(20).split(".")[1] ?? "";
   const zeros = s.match(/^0*/)![0].length;
   const sub = String(zeros).split("").map((d) => "₀₁₂₃₄₅₆₇₈₉"[+d]).join("");
   return `$0.0${sub}${s.slice(zeros, zeros + 4)}`;
