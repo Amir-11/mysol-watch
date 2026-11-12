@@ -43,7 +43,6 @@ export function ProChart({ pair, supply, symbol }: { pair: string; supply: numbe
   // Create chart once per series type
   useEffect(() => {
     let disposed = false;
-    let ro: ResizeObserver | null = null;
     (async () => {
       const lib = await import("lightweight-charts");
       if (disposed || !box.current) return;
@@ -84,7 +83,6 @@ export function ProChart({ pair, supply, symbol }: { pair: string; supply: numbe
     })();
     return () => {
       disposed = true;
-      ro?.disconnect();
       api.current?.chart.remove();
       api.current = null;
     };
