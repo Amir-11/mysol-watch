@@ -100,8 +100,53 @@ export const getOhlcv = createServerFn({ method: "GET" })
       const list: number[][] = d.data?.attributes?.ohlcv_list ?? [];
       return list
         .map(([t, o, h, l, c, v]) => ({ time: t!, open: o!, high: h!, low: l!, close: c!, volume: v! }))
-        .sort((a, b) => a.time - b.time);
+        .filter((c) => [c.open, c.high, c.low, c.close].every((x) => Number.isFinite(x) && x > 0))
+        .sort((a, b) => a.time - b.time)
+        .filter((c, i, arr) => i === 0 || c.time !== arr[i - 1]!.time);
     } catch {
       return [];
     }
+  });
+
+export type XPost = { id: string; text: string; at: string; author: string; name: string; avatar?: string; likes: number; reposts: number; replies: number };
+export type XFeed = { configured: boolean; error?: string; posts: XPost[]; topics: { tag: string; count: number }[] };
+
+/** Recent X posts mentioning the coin's CA or ticker, via the X connector when linked. */
+export const getXFeed = createServerFn({ method: "GET" })
+  .inputValidator((d: { mint: string; symbol: string }) => ({
+    mint: mint.parse(d.mint),
+    symbol: String(d.symbol ?? "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 20),
+  }))
+  .handler(async ({ data }): Promise<XFeed> => {
+    const L = process.env.LOVABLE_API_KEY, X = process.env.X_API_KEY;
+    if (!L || !X) return { configured: false, posts: [], topics: [] };
+    const query = `(${data.mint}${data.symbol.length >= 2 ? ` OR "$${data.symbol}"` : ""}) -is:retweet`;
+    const qs = new URLSearchParams({
+      query, max_results: "25", "tweet.fields": "created_at,public_metrics,author_id,entities",
+      expansions: "author_id", "user.fields": "username,name,profile_image_url",
+    });
+    const r = await fetch(`https://connector-gateway.lovable.dev/x/tweets/search/recent?${qs}`, {
+      headers: { Authorization: `Bearer ${L}`, "X-Connection-Api-Key": X },
+    });
+    if (!r.ok) {
+      const body = await r.text();
+      console.error(`X search failed [${r.status}]: ${body}`);
+      return { configured: true, error: `X returned ${r.status}`, posts: [], topics: [] };
+    }
+    const d: any = await r.json();
+    const users = new Map<string, any>((d.includes?.users ?? []).map((u: any) => [u.id, u]));
+    const posts: XPost[] = (d.data ?? []).map((t: any) => {
+      const u = users.get(t.author_id) ?? {};
+      return {
+        id: t.id, text: t.text, at: t.created_at, author: u.username ?? "", name: u.name ?? "", avatar: u.profile_image_url,
+        likes: t.public_metrics?.like_count ?? 0, reposts: t.public_metrics?.retweet_count ?? 0, replies: t.public_metrics?.reply_count ?? 0,
+      };
+    });
+    const counts = new Map<string, number>();
+    for (const p of posts) for (const m of p.text.match(/[#$][A-Za-z][\w]{1,24}/g) ?? []) {
+      const k = m.toLowerCase();
+      counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    const topics = [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count).slice(0, 12);
+    return { configured: true, posts, topics };
   });
