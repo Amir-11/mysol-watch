@@ -49,7 +49,7 @@ function Ticker({ tokens, onSelect }: { tokens: Token[]; onSelect: (m: string) =
 function Index() {
   const { list, ready, add, remove } = useWatchlist();
   const [selected, setSelected] = useState<string | null>(null);
-  const [view, setView] = useState<"terminal" | "bubbles">("terminal");
+  const [view, setView] = useState<"terminal" | "bubbles">("bubbles");
   const key = useMemo(() => [...list].sort().join(","), [list]);
 
   const q = useQuery({

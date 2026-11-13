@@ -118,7 +118,7 @@ export const getXFeed = createServerFn({ method: "GET" })
     symbol: String(d.symbol ?? "").replace(/[^A-Za-z0-9_]/g, "").slice(0, 20),
   }))
   .handler(async ({ data }): Promise<XFeed> => {
-    const L = process.env.LOVABLE_API_KEY, X = process.env.X_API_KEY;
+    const L = process.env["LOVABLE_API_KEY"], X = process.env["X_API_KEY"];
     if (!L || !X) return { configured: false, posts: [], topics: [] };
     const query = `(${data.mint}${data.symbol.length >= 2 ? ` OR "$${data.symbol}"` : ""}) -is:retweet`;
     const qs = new URLSearchParams({
