@@ -6,7 +6,7 @@ import { fetchTokens, type Token } from "@/lib/dex";
 import { useWatchlist } from "@/lib/watchlist";
 import { usd, pct } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Watchlist } from "@/components/scope/Watchlist";
+import { Watchlist } from "../components/scope/Watchlist";
 import { TokenDetail } from "@/components/scope/TokenDetail";
 import { Bubbles } from "@/components/scope/Bubbles";
 
