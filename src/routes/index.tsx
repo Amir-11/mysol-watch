@@ -13,9 +13,9 @@ import { Bubbles } from "@/components/scope/Bubbles";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Memescope — Live Solana Memecoin Watchlist" },
+      { title: "Digdeepit — Live Solana Memecoin Watchlist" },
       { name: "description", content: "Paste any Solana contract address to track price, market cap, pro charts, bubble map, top holders, live trades and security." },
-      { property: "og:title", content: "Memescope — Live Solana Memecoin Watchlist" },
+      { property: "og:title", content: "Digdeepit — Live Solana Memecoin Watchlist" },
       { property: "og:description", content: "Track Solana memecoins: price, MC, interactive charts, bubbles, holders, trades and rug checks." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -82,7 +82,7 @@ function Index() {
           <div className="glow relative grid h-8 w-8 place-items-center rounded-xl bg-gradient-brand text-primary-foreground">
             <Hexagon className="h-4 w-4" strokeWidth={2.5} />
           </div>
-          <span className="font-display text-lg font-extrabold">MEME<span className="text-gradient">SCOPE</span></span>
+          <span className="font-display text-lg font-extrabold">Dig<span className="text-gradient">deepit</span></span>
         </div>
         <div className="flex rounded-xl bg-muted p-1">
           {([["terminal", "Terminal", LayoutPanelLeft], ["bubbles", "Bubbles", Orbit]] as const).map(([k, l, I]) => (

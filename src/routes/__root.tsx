@@ -81,9 +81,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Memescope — Solana Watchlist" },
+      { title: "Digdeepit — Solana Watchlist" },
       { name: "description", content: "Live Solana memecoin watchlist: paste a contract address for price, market cap, chart, holders and security." },
-      { property: "og:title", content: "Memescope — Solana Watchlist" },
+      { property: "og:title", content: "Digdeepit — Solana Watchlist" },
       { property: "og:description", content: "Live Solana memecoin watchlist with charts, holders and security checks." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
