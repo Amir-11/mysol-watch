@@ -19,7 +19,7 @@ export function BubblePreview({ token, onSelect, onClose }: { token: Token; onSe
     staleTime: 60_000,
     retry: 1,
   });
-  const { thesis, save } = useThesis(token.mint);
+  const { thesis, save, saving, ready } = useThesis(token.mint);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const holder = largestHolder(security.data);
@@ -62,9 +62,9 @@ export function BubblePreview({ token, onSelect, onClose }: { token: Token; onSe
           <Button variant="ghost" size="icon" aria-label="Edit thesis" title="Edit thesis" onClick={() => { setDraft(thesis.text); setEditing(true); }} className="ml-auto h-6 w-6 text-muted-foreground"><Pencil /></Button>
         </div>
         {editing ? (
-          <form onSubmit={(event) => { event.preventDefault(); save({ ...thesis, text: draft }); setEditing(false); }} className="space-y-2">
+          <form onSubmit={async (event) => { event.preventDefault(); if (await save({ ...thesis, text: draft })) setEditing(false); }} className="space-y-2">
             <textarea aria-label="Thesis notes" value={draft} onChange={(event) => setDraft(event.target.value)} rows={3} className="w-full resize-y rounded-md border border-input bg-background p-2 text-xs outline-none focus-visible:ring-1 focus-visible:ring-ring" />
-            <div className="flex justify-end gap-2"><Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button><Button type="submit" size="sm"><Check />Save</Button></div>
+            <div className="flex justify-end gap-2"><Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>Cancel</Button><Button type="submit" size="sm" disabled={saving || !ready}>{saving ? <Loader2 className="animate-spin" /> : <Check />}Save</Button></div>
           </form>
         ) : <p className="max-h-28 overflow-y-auto whitespace-pre-wrap break-words text-xs leading-relaxed text-muted-foreground">{thesis.text || "No thesis saved."}</p>}
       </section>

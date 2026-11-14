@@ -31,6 +31,7 @@ use the editor.
 
 ## Project rules
 - Market data comes from free keyless APIs: DexScreener in the browser, RugCheck + GeckoTerminal via server functions in src/lib/market.functions.ts — avoids CORS and keys.
-- Watchlist is stored in localStorage (no accounts yet) — keep reads in useEffect to avoid hydration mismatch.
+- Watchlists and theses persist in account-owned Cloud rows under RLS; localStorage is read only after hydration for one-time legacy import, never as the signed-in source of truth.
 - Keep watchlist presentation in a callback-driven scope component; the page owns selection and persistence so add, select, and remove share one source of truth.
 - Bubble previews load holder reports on demand using the shared security query cache; keep valuation and link selection in browser-safe helpers so financial rules can be tested independently.
+- One root WatchlistProvider owns session, watchlist, theses and the auth subscription; atomic invoker-rights database mutations avoid overwriting concurrent coin edits.

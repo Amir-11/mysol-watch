@@ -16,9 +16,10 @@ type WatchlistProps = {
   onSelect: (mint: string) => void;
   onAdd: (mint: string) => void;
   onRemove: (mint: string) => void;
+  disabled?: boolean;
 };
 
-export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, onRemove }: WatchlistProps) {
+export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, onRemove, disabled = false }: WatchlistProps) {
   const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -58,7 +59,7 @@ export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, on
               onChange={(event) => { setAddress(event.target.value); setError(null); }}
               className="num min-w-0 text-xs md:text-xs"
             />
-            <Button type="submit" size="icon" aria-label="Add coin" title="Add coin" disabled={!address.trim()} className="shrink-0">
+            <Button type="submit" size="icon" aria-label="Add coin" title="Add coin" disabled={disabled || !address.trim()} className="shrink-0">
               <Plus />
             </Button>
           </div>
@@ -101,7 +102,7 @@ export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, on
                       <span className="text-[11px] text-muted-foreground">{loading ? "Loading market data…" : tokens ? "No trading pair found" : "Market data unavailable"}</span>
                     )}
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} title={`Remove ${name}`} onClick={() => onRemove(mint)} className="mr-1 mt-2 h-7 w-7 shrink-0 text-muted-foreground hover:text-down">
+                  <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} title={`Remove ${name}`} disabled={disabled} onClick={() => onRemove(mint)} className="mr-1 mt-2 h-7 w-7 shrink-0 text-muted-foreground hover:text-down">
                     <Trash2 />
                   </Button>
                 </li>

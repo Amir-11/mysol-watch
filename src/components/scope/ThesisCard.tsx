@@ -4,9 +4,10 @@ import { Check, NotebookPen, Star } from "lucide-react";
 import { EMPTY_THESIS, useThesis, type Thesis } from "@/lib/thesis";
 import { ago, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 export function ThesisCard({ mint, symbol, mc }: { mint: string; symbol: string; mc?: number }) {
-  const { thesis, save } = useThesis(mint);
+  const { thesis, save, saving, ready } = useThesis(mint);
   const [d, setD] = useState<Thesis>(EMPTY_THESIS);
   const [saved, setSaved] = useState(false);
   useEffect(() => setD(thesis), [thesis]);
@@ -27,7 +28,7 @@ export function ThesisCard({ mint, symbol, mc }: { mint: string; symbol: string;
           <button key={s} onClick={() => set("status", s)} className={cn("flex-1 rounded-full py-1.5 capitalize transition", d.status === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{s}</button>
         ))}
       </div>
-      <textarea value={d.text} onChange={(e) => set("text", e.target.value)} rows={5} placeholder="Why this coin? Narrative, catalysts, community, risks…"
+      <textarea aria-label="Thesis notes" value={d.text} onChange={(e) => set("text", e.target.value)} rows={5} placeholder="Why this coin? Narrative, catalysts, community, risks…"
         className="w-full resize-y rounded-2xl border border-input bg-background/40 p-3 text-sm outline-none transition placeholder:text-muted-foreground/60 focus:border-primary focus:shadow-[var(--glow-primary)]" />
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Field label="Entry MC" value={d.entryMc} onChange={(v) => set("entryMc", v)} placeholder="e.g. 2.5M" />
@@ -48,13 +49,13 @@ export function ThesisCard({ mint, symbol, mc }: { mint: string; symbol: string;
           <div className="h-2 overflow-hidden rounded-full bg-muted"><motion.div className="h-full rounded-full bg-gradient-brand" initial={{ width: 0 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.8 }} /></div>
         </div>
       )}
-      <button disabled={!dirty} onClick={() => { save(d); setSaved(true); setTimeout(() => setSaved(false), 1500); }}
+      <Button disabled={!dirty || saving || !ready} onClick={async () => { if (await save(d)) { setSaved(true); setTimeout(() => setSaved(false), 1500); } }}
         className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-gradient-brand py-2 text-sm font-semibold text-primary-foreground transition enabled:hover:brightness-110 disabled:opacity-40">
         <AnimatePresence mode="wait">
           {saved ? <motion.span key="s" initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex items-center gap-1"><Check className="h-4 w-4" />Saved</motion.span>
             : <motion.span key="n" initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>Save thesis</motion.span>}
         </AnimatePresence>
-      </button>
+      </Button>
     </div>
   );
 }

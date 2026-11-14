@@ -119,6 +119,15 @@
   --sidebar-ring: oklch(0.88 0.24 148);
   --gradient-brand: linear-gradient(120deg, var(--primary), var(--magenta));
   --glow-primary: 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent), 0 0 32px -6px color-mix(in oklab, var(--primary) 70%, transparent);
+  --google-auth-background: #131314;
+  --google-auth-border: #8e918f;
+  --google-auth-foreground: #e3e3e3;
+}
+
+.google-auth-button, .google-auth-button:hover {
+  background: var(--google-auth-background);
+  border: 1px solid var(--google-auth-border);
+  color: var(--google-auth-foreground);
 }
 
 @layer base {

@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { Watchlist } from "../components/scope/Watchlist";
 import { TokenDetail } from "@/components/scope/TokenDetail";
 import { Bubbles } from "@/components/scope/Bubbles";
+import { AccountControl } from "@/components/scope/AccountControl";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -47,7 +49,7 @@ function Ticker({ tokens, onSelect }: { tokens: Token[]; onSelect: (m: string) =
 }
 
 function Index() {
-  const { list, ready, add, remove } = useWatchlist();
+  const { list, ready, add, remove, saving, error, retry } = useWatchlist();
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<"terminal" | "bubbles">("bubbles");
   const key = useMemo(() => [...list].sort().join(","), [list]);
@@ -77,7 +79,7 @@ function Index() {
 
   return (
     <div className="space-bg flex h-screen flex-col overflow-hidden">
-      <header className="flex items-center gap-6 border-b border-border px-4 py-2.5 backdrop-blur-xl">
+      <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 backdrop-blur-xl md:gap-6">
         <div className="flex items-center gap-2.5">
           <div className="glow relative grid h-8 w-8 place-items-center rounded-xl bg-gradient-brand text-primary-foreground">
             <Hexagon className="h-4 w-4" strokeWidth={2.5} />
@@ -98,16 +100,18 @@ function Index() {
           <span>24H VOL <b className="text-foreground">{usd(totals.vol)}</b></span>
           <span>GREEN <b className="text-up">{totals.greens}</b>/<b className="text-down">{tracked.length - totals.greens}</b></span>
         </div>
-        <div className="num ml-auto flex items-center gap-2 rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground">
+        <div className="num ml-auto hidden items-center gap-2 rounded-full border border-border px-3 py-1 text-[11px] text-muted-foreground sm:flex">
           <span className={cn("h-2 w-2 rounded-full", q.isError ? "bg-down" : "animate-pulse bg-up shadow-[0_0_8px_var(--up)]")} />
           {q.isError ? "DATA DELAYED" : "LIVE · 10s"}
         </div>
+        <div className="max-sm:ml-auto"><AccountControl /></div>
       </header>
+      {error && <div role="alert" className="flex items-center justify-between gap-3 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-down"><span>{error}</span><Button variant="outline" size="sm" onClick={retry}>Retry</Button></div>}
       <Ticker tokens={tracked} onSelect={pick} />
       <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[360px_1fr]">
         <div className="min-h-0 max-md:max-h-[45vh]">
           <Watchlist list={list} tokens={q.data} loading={q.isFetching && !q.data} selected={selected}
-            onSelect={pick} onAdd={add} onRemove={remove} />
+            onSelect={pick} onAdd={(mint) => { void add(mint); }} onRemove={(mint) => { void remove(mint); }} disabled={!ready || saving} />
         </div>
         <main className="min-h-0">
           {view === "bubbles" ? (
