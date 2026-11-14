@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from "d3-force";
+import { Portal } from "@radix-ui/react-hover-card";
+import { Button } from "@/components/ui/button";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { BubblePreview } from "./BubblePreview";
 import type { Token } from "@/lib/dex";
 import { pct, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -14,11 +18,25 @@ export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSel
   const [size, setSize] = useState<Size>("change");
   const [nodes, setNodes] = useState<N[]>([]);
   const prev = useRef<Map<string, N>>(new Map());
+  const [hovered, setHovered] = useState<string | null>(null);
+  const paused = useRef(false);
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setDimensions({ width: el.clientWidth, height: el.clientHeight }));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => { paused.current = hovered !== null; }, [hovered]);
 
   useEffect(() => {
     const el = box.current;
     if (!el || !tokens.length) return setNodes([]);
-    const W = el.clientWidth, H = el.clientHeight;
+    const W = dimensions.width, H = dimensions.height;
+    if (!W || !H) return;
     const val = (t: Token) => {
       const p = t.best;
       if (size === "mc") return p.marketCap ?? p.fdv ?? 0;
@@ -30,7 +48,7 @@ export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSel
     const area = W * H * 0.42;
     const sumSq = vals.reduce((a, v) => a + Math.sqrt(v / max), 0) || 1;
     const ns: N[] = tokens.map((t, i) => {
-      const share = Math.sqrt(vals[i]! / max) / sumSq;
+      const share = Math.sqrt((vals[i] ?? 0) / max) / sumSq;
       const r = Math.max(28, Math.min(Math.min(W, H) / 3.2, Math.sqrt((area * share) / Math.PI)));
       const old = prev.current.get(t.mint);
       return { id: t.mint, r, t, x: old?.x ?? W / 2 + (Math.random() - 0.5) * W * 0.6, y: old?.y ?? H / 2 + (Math.random() - 0.5) * H * 0.6 };
@@ -41,15 +59,16 @@ export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSel
       .force("c", forceCollide<N>((d) => d.r + 3).strength(0.9))
       .alphaDecay(0.03)
       .on("tick", () => {
+        if (paused.current) return;
         for (const n of ns) {
-          n.x = Math.max(n.r, Math.min(W - n.r, n.x!));
-          n.y = Math.max(n.r, Math.min(H - n.r, n.y!));
+          n.x = Math.max(n.r, Math.min(W - n.r, n.x ?? W / 2));
+          n.y = Math.max(n.r, Math.min(H - n.r, n.y ?? H / 2));
         }
         setNodes([...ns]);
       });
     prev.current = new Map(ns.map((n) => [n.id, n]));
     return () => { sim.stop(); };
-  }, [tokens, tf, size]);
+  }, [tokens, tf, size, dimensions]);
 
   return (
     <div className="glass neon-border flex h-full min-h-[420px] flex-col overflow-hidden rounded-2xl">
@@ -57,12 +76,12 @@ export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSel
         <span className="font-display text-xs">Bubble map</span>
         <div className="ml-auto flex rounded-lg bg-muted p-0.5 text-[11px]">
           {(["m5", "h1", "h6", "h24"] as TF[]).map((k) => (
-            <button key={k} onClick={() => setTf(k)} className={cn("num rounded-md px-2 py-1", tf === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{k.replace("m5", "5m").replace("h", "") + (k.startsWith("h") ? "h" : "")}</button>
+             <Button variant="ghost" key={k} onClick={() => setTf(k)} className={cn("num h-auto rounded-md px-2 py-1 text-[11px]", tf === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{k.replace("m5", "5m").replace("h", "") + (k.startsWith("h") ? "h" : "")}</Button>
           ))}
         </div>
         <div className="flex rounded-lg bg-muted p-0.5 text-[11px]">
           {([["change", "% Change"], ["mc", "MCap"], ["vol", "Volume"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setSize(k)} className={cn("rounded-md px-2 py-1", size === k ? "bg-accent text-primary" : "text-muted-foreground hover:text-foreground")}>{l}</button>
+            <Button variant="ghost" key={k} onClick={() => setSize(k)} className={cn("h-auto rounded-md px-2 py-1 text-[11px]", size === k ? "bg-accent text-primary" : "text-muted-foreground hover:text-foreground")}>{l}</Button>
           ))}
         </div>
       </div>
@@ -71,21 +90,28 @@ export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSel
           const c = n.t.best.priceChange[tf] ?? 0;
           const upish = c >= 0;
           const intensity = Math.min(1, Math.abs(c) / 20) * 55 + 15;
-          const color = upish ? "var(--up)" : "var(--down)";
           return (
-            <button key={n.id} onClick={() => onSelect(n.id)}
-              className={cn("absolute flex flex-col items-center justify-center rounded-full text-center transition-[box-shadow,transform] duration-200 hover:z-10 hover:scale-110", selected === n.id && "z-10")}
+            <HoverCard key={n.id} open={hovered === n.id} onOpenChange={(open) => setHovered((current) => open ? n.id : current === n.id ? null : current)} openDelay={180} closeDelay={250}>
+            <HoverCardTrigger asChild>
+            <Button variant="ghost" aria-label={`${n.t.best.baseToken.symbol} bubble`} onClick={() => { if (window.matchMedia("(hover: none)").matches) setHovered(n.id); else onSelect(n.id); }} onFocus={() => setHovered(n.id)} onKeyDown={(event) => { if (event.key === "Escape") setHovered(null); }}
+              className={cn("coin-bubble absolute flex flex-col items-center justify-center gap-0 overflow-hidden whitespace-normal rounded-full p-0 text-center transition-[box-shadow,transform] duration-200 hover:z-10 hover:scale-105 motion-reduce:transition-none motion-reduce:hover:scale-100", upish ? "coin-bubble-up" : "coin-bubble-down", selected === n.id && "coin-bubble-selected z-10")}
               style={{
-                left: n.x! - n.r, top: n.y! - n.r, width: n.r * 2, height: n.r * 2,
-                background: `radial-gradient(circle at 50% 35%, color-mix(in oklab, ${color} ${intensity * 0.5}%, transparent), color-mix(in oklab, ${color} ${intensity}%, transparent) 70%, ${color} 100%)`,
-                boxShadow: `inset 0 0 ${n.r / 2}px color-mix(in oklab, ${color} 60%, transparent), 0 0 ${selected === n.id ? 30 : 12}px color-mix(in oklab, ${color} ${selected === n.id ? 80 : 35}%, transparent)`,
-              }}>
+                left: (n.x ?? 0) - n.r, top: (n.y ?? 0) - n.r, width: n.r * 2, height: n.r * 2,
+                "--bubble-radius": `${n.r}px`, "--bubble-strength": `${intensity}%`, "--bubble-inner-strength": `${intensity * 0.5}%`,
+              } as CSSProperties}>
               {n.t.best.info?.imageUrl && n.r > 34 && (
                 <img src={n.t.best.info.imageUrl} alt="" className="rounded-full ring-1 ring-foreground/20" style={{ width: n.r * 0.55, height: n.r * 0.55 }} />
               )}
-              <span className="font-display font-bold leading-tight" style={{ fontSize: Math.max(9, n.r / 4.2) }}>{n.t.best.baseToken.symbol}</span>
-              <span className="num leading-tight" style={{ fontSize: Math.max(8, n.r / 5.5) }}>{size === "change" ? pct(c) : usd(size === "mc" ? n.t.best.marketCap : n.t.best.volume.h24)}</span>
-            </button>
+              <span className="max-w-[85%] truncate font-display font-bold leading-tight" style={{ fontSize: Math.max(9, Math.min(32, n.r / 4.2)) }}>{n.t.best.baseToken.symbol}</span>
+              <span className="num max-w-[85%] truncate leading-tight" style={{ fontSize: Math.max(8, Math.min(24, n.r / 5.5)) }}>{size === "change" ? pct(c) : usd(size === "mc" ? n.t.best.marketCap : n.t.best.volume.h24)}</span>
+            </Button>
+            </HoverCardTrigger>
+            <Portal>
+              <HoverCardContent role="dialog" aria-label={`${n.t.best.baseToken.symbol} preview`} side={dimensions.width < 400 ? "top" : "right"} align="center" sideOffset={12} collisionPadding={12} sticky="always" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setHovered(null); } }} className="max-h-[calc(100dvh-24px)] w-[340px] max-w-[calc(100vw-24px)] overflow-y-auto border-primary/30 bg-popover p-4 shadow-lg motion-reduce:animate-none">
+                <BubblePreview token={tokens.find((t) => t.mint === n.id) ?? n.t} onSelect={onSelect} onClose={() => setHovered(null)} />
+              </HoverCardContent>
+            </Portal>
+            </HoverCard>
           );
         })}
         {!tokens.length && <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">Add coins to see bubbles.</p>}

@@ -33,3 +33,4 @@ use the editor.
 - Market data comes from free keyless APIs: DexScreener in the browser, RugCheck + GeckoTerminal via server functions in src/lib/market.functions.ts — avoids CORS and keys.
 - Watchlist is stored in localStorage (no accounts yet) — keep reads in useEffect to avoid hydration mismatch.
 - Keep watchlist presentation in a callback-driven scope component; the page owns selection and persistence so add, select, and remove share one source of truth.
+- Bubble previews load holder reports on demand using the shared security query cache; keep valuation and link selection in browser-safe helpers so financial rules can be tested independently.
