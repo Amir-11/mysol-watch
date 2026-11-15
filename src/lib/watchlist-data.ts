@@ -29,13 +29,13 @@ export function validTheses(value: unknown): Record<string, Thesis> {
     if (!validMints([mint]).length || !raw || typeof raw !== "object" || Array.isArray(raw)) continue;
     const t = raw as Record<string, unknown>;
     result[mint] = {
-      text: typeof t.text === "string" ? t.text : "",
-      conviction: typeof t.conviction === "number" && t.conviction >= 1 && t.conviction <= 5 ? t.conviction : 3,
-      status: t.status === "holding" || t.status === "exited" ? t.status : "watching",
-      entryMc: typeof t.entryMc === "string" ? t.entryMc : "",
-      targetMc: typeof t.targetMc === "string" ? t.targetMc : "",
-      invalidation: typeof t.invalidation === "string" ? t.invalidation : "",
-      updatedAt: typeof t.updatedAt === "number" ? t.updatedAt : null,
+      text: typeof t["text"] === "string" ? t["text"] : "",
+      conviction: typeof t["conviction"] === "number" && t["conviction"] >= 1 && t["conviction"] <= 5 ? t["conviction"] : 3,
+      status: t["status"] === "holding" || t["status"] === "exited" ? t["status"] : "watching",
+      entryMc: typeof t["entryMc"] === "string" ? t["entryMc"] : "",
+      targetMc: typeof t["targetMc"] === "string" ? t["targetMc"] : "",
+      invalidation: typeof t["invalidation"] === "string" ? t["invalidation"] : "",
+      updatedAt: typeof t["updatedAt"] === "number" ? t["updatedAt"] : null,
     };
   }
   return result;
