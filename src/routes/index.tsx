@@ -11,6 +11,7 @@ import { TokenDetail } from "@/components/scope/TokenDetail";
 import { Bubbles } from "@/components/scope/Bubbles";
 import { AccountControl } from "@/components/scope/AccountControl";
 import { Button } from "@/components/ui/button";
+import { PinnedPrices } from "@/components/scope/PinnedPrices";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -94,7 +95,8 @@ function Index() {
             </button>
           ))}
         </div>
-        <div className="num hidden gap-5 text-[11px] text-muted-foreground lg:flex">
+        <div className="hidden md:block"><PinnedPrices /></div>
+        <div className="num hidden gap-5 text-[11px] text-muted-foreground 2xl:flex">
           <span>TRACKED <b className="text-foreground">{list.length}</b></span>
           <span>TOTAL MC <b className="text-foreground">{usd(totals.mc)}</b></span>
           <span>24H VOL <b className="text-foreground">{usd(totals.vol)}</b></span>
