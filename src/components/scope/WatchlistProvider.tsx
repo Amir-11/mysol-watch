@@ -1,3 +1,4 @@
+import type React from "react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -22,7 +23,9 @@ type WatchlistContextValue = {
   saveThesis: (mint: string, thesis: Thesis) => Promise<boolean>;
   signOut: () => Promise<void>;
 };
-const WatchlistContext = createContext<WatchlistContextValue | null>(null);
+// Keep one context across hot reloads so the root provider and pages always match.
+const contextStore = globalThis as typeof globalThis & { __digdeepitWatchlistContext?: React.Context<WatchlistContextValue | null> };
+const WatchlistContext = (contextStore.__digdeepitWatchlistContext ??= createContext<WatchlistContextValue | null>(null));
 const EMPTY: SavedWatchlist = { mints: [], theses: {} };
 
 export function WatchlistProvider({ children }: { children: ReactNode }) {
