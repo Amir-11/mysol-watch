@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Hexagon, LayoutPanelLeft, Loader2, Orbit } from "lucide-react";
+import { Hexagon, LayoutPanelLeft, List, Loader2, Orbit } from "lucide-react";
 import { fetchTokens, type Token } from "@/lib/dex";
 import { useWatchlist } from "@/lib/watchlist";
 import { usd, pct } from "@/lib/format";
@@ -76,18 +76,20 @@ function Index() {
   }, [tracked]);
 
   const token = selected ? q.data?.[selected] : undefined;
-  const pick = (m: string) => { setSelected(m); setView("terminal"); };
+  const [mobilePane, setMobilePane] = useState<"list" | "bubbles" | "terminal">("bubbles");
+  const pick = (m: string) => { setSelected(m); setView("terminal"); setMobilePane("terminal"); };
+  const go = (p: "list" | "bubbles" | "terminal") => { setMobilePane(p); if (p !== "list") setView(p); };
 
   return (
-    <div className="space-bg flex h-screen flex-col overflow-hidden">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5 backdrop-blur-xl md:gap-6">
+    <div className="space-bg flex h-[100dvh] flex-col overflow-hidden">
+      <header className="flex items-center gap-3 border-b border-border px-3 py-2 backdrop-blur-xl md:gap-6 md:px-4 md:py-2.5">
         <div className="flex items-center gap-2.5">
           <div className="glow relative grid h-8 w-8 place-items-center rounded-xl bg-gradient-brand text-primary-foreground">
             <Hexagon className="h-4 w-4" strokeWidth={2.5} />
           </div>
           <span className="font-display text-lg font-extrabold">Dig<span className="text-gradient">deepit</span></span>
         </div>
-        <div className="flex rounded-xl bg-muted p-1">
+        <div className="hidden rounded-xl bg-muted p-1 md:flex">
           {([["terminal", "Terminal", LayoutPanelLeft], ["bubbles", "Bubbles", Orbit]] as const).map(([k, l, I]) => (
             <button key={k} onClick={() => setView(k)}
               className={cn("flex items-center gap-1.5 rounded-lg px-3 py-1 font-display text-[11px] transition", view === k ? "bg-gradient-brand text-primary-foreground glow" : "text-muted-foreground hover:text-foreground")}>
@@ -109,15 +111,16 @@ function Index() {
         <div className="max-sm:ml-auto"><AccountControl /></div>
       </header>
       {error && <div role="alert" className="flex items-center justify-between gap-3 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-down"><span>{error}</span><Button variant="outline" size="sm" onClick={retry}>Retry</Button></div>}
-      <Ticker tokens={tracked} onSelect={pick} />
-      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[360px_1fr]">
-        <div className="min-h-0 max-md:max-h-[45vh]">
+      <div className="hidden md:block"><Ticker tokens={tracked} onSelect={pick} /></div>
+      <div className="border-b border-border px-3 py-1.5 md:hidden"><PinnedPrices /></div>
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_1fr]">
+        <div className={cn("min-h-0", mobilePane !== "list" && "max-md:hidden")}>
           <Watchlist list={list} tokens={q.data} loading={q.isFetching && !q.data} selected={selected}
             onSelect={pick} onAdd={(mint) => { void add(mint); }} onRemove={(mint) => { void remove(mint); }} disabled={!ready || saving} />
         </div>
-        <main className="min-h-0">
+        <main className={cn("min-h-0 overflow-y-auto", mobilePane === "list" && "max-md:hidden")}>
           {view === "bubbles" ? (
-            <div className="h-full p-4"><Bubbles tokens={tracked} onSelect={pick} selected={selected} /></div>
+            <div className="h-full p-2 md:p-4"><Bubbles tokens={tracked} onSelect={pick} selected={selected} /></div>
           ) : token ? <TokenDetail key={token.mint} token={token} /> : (
             <div className="grid h-full place-items-center p-8 text-center text-sm text-muted-foreground">
               {!ready || (q.isLoading && list.length) ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> :
@@ -127,6 +130,14 @@ function Index() {
           )}
         </main>
       </div>
+      <nav aria-label="Sections" className="grid grid-cols-3 border-t border-border bg-sidebar/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+        {([["list", "Watchlist", List], ["bubbles", "Bubbles", Orbit], ["terminal", "Coin", LayoutPanelLeft]] as const).map(([k, l, I]) => (
+          <button key={k} onClick={() => go(k)} aria-current={mobilePane === k ? "page" : undefined}
+            className={cn("flex flex-col items-center gap-0.5 py-2.5 font-display text-[10px] uppercase tracking-wider transition", mobilePane === k ? "text-primary" : "text-muted-foreground")}>
+            <I className={cn("h-5 w-5", mobilePane === k && "drop-shadow-[0_0_6px_var(--primary)]")} />{l}
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

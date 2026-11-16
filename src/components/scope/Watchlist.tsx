@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
-import { Loader2, Plus, ScanSearch, Trash2 } from "lucide-react";
+import { Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isMint, type Token } from "@/lib/dex";
@@ -22,141 +22,99 @@ type WatchlistProps = {
 
 export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, onRemove, disabled = false }: WatchlistProps) {
   const [address, setAddress] = useState("");
+  const [filter, setFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const mint = address.trim();
-    if (!isMint(mint)) {
-      setError("Enter a valid Solana contract address.");
-      return;
-    }
-    if (list.includes(mint)) {
-      setError("This coin is already in your watchlist.");
-      return;
-    }
+    if (!isMint(mint)) return setError("Enter a valid Solana contract address.");
+    if (list.includes(mint)) return setError("This coin is already in your watchlist.");
     onAdd(mint);
     setAddress("");
     setError(null);
   }
 
+  const shown = useMemo(() => {
+    const f = filter.trim().toLowerCase();
+    if (!f) return list;
+    return list.filter((m) => {
+      const p = tokens?.[m]?.best;
+      return m.toLowerCase().includes(f) || p?.baseToken.symbol.toLowerCase().includes(f) || p?.baseToken.name.toLowerCase().includes(f);
+    });
+  }, [filter, list, tokens]);
+
   return (
-    <section aria-label="Coin watchlist" className="relative flex h-full min-h-0 flex-col overflow-hidden border-r border-border bg-sidebar/70 backdrop-blur-xl">
-      <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-primary/15 blur-3xl" />
-      <div className="relative space-y-4 border-b border-border p-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-display text-sm font-semibold uppercase tracking-widest">
-            <span className="pulse-ring h-2 w-2 rounded-full bg-primary" />Watchlist
+    <section aria-label="Coin watchlist" className="flex h-full min-h-0 flex-col bg-sidebar/60 backdrop-blur-xl md:border-r md:border-border">
+      <div className="space-y-3 border-b border-border p-3 md:p-4">
+        <div className="flex items-center justify-between">
+          <h2 className="flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+            <span className="pulse-ring h-1.5 w-1.5 rounded-full bg-primary" />Watchlist
+            <span className="num rounded-full bg-primary/15 px-1.5 text-[10px] text-primary">{list.length}</span>
           </h2>
-          <span className="num rounded-full bg-primary/15 px-2 py-0.5 text-[11px] text-primary">{list.length}</span>
         </div>
-        <form onSubmit={submit} className="space-y-2">
-          <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><ScanSearch className="h-3.5 w-3.5 text-primary" />Paste a contract address to start tracking.</p>
+        <form onSubmit={submit}>
           <div className="flex gap-2">
             <Input
               aria-label="Solana contract address"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "watchlist-address-error" : undefined}
-              placeholder="Solana contract address"
+              placeholder="Paste contract address…"
               autoComplete="off"
               spellCheck={false}
               value={address}
-              onChange={(event) => { setAddress(event.target.value); setError(null); }}
-              className="num min-w-0 text-xs transition-shadow focus-visible:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary)_25%,transparent)] md:text-xs"
+              onChange={(e) => { setAddress(e.target.value); setError(null); }}
+              className="num h-10 min-w-0 text-sm md:h-9 md:text-xs"
             />
-            <Button type="submit" size="icon" aria-label="Add coin" title="Add coin" disabled={disabled || !address.trim()} className="glow shrink-0">
+            <Button type="submit" size="icon" aria-label="Add coin" title="Add coin" disabled={disabled || !address.trim()} className="glow h-10 w-10 shrink-0 md:h-9 md:w-9">
               <Plus />
             </Button>
           </div>
-          {error && <p id="watchlist-address-error" role="alert" className="text-xs text-down">{error}</p>}
+          {error && <p id="watchlist-address-error" role="alert" className="mt-1.5 text-xs text-down">{error}</p>}
         </form>
+        {list.length > 4 && (
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input aria-label="Filter coins" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)}
+              className="h-8 w-full rounded-md border border-border bg-background/40 pl-8 pr-2 text-xs outline-none focus:border-primary/60" />
+          </div>
+        )}
       </div>
-      <div className="relative min-h-0 flex-1 overflow-y-auto p-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 border-b border-border px-4 py-1.5 text-[9px] uppercase tracking-wider text-muted-foreground">
+        <span>Coin</span><span className="w-16 text-right">MC</span><span className="w-14 text-right md:mr-7">24h</span>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {list.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Your watchlist is empty.</p>
+          <p className="px-6 py-10 text-center text-sm text-muted-foreground">Paste a contract address above to start tracking.</p>
         ) : (
-          <ul className="space-y-2">
-            {list.map((mint, index) => {
-              const token = tokens?.[mint];
-              const pair = token?.best;
+          <ul className="divide-y divide-border/60">
+            {shown.map((mint, index) => {
+              const pair = tokens?.[mint]?.best;
               const name = pair?.baseToken.symbol ?? short(mint);
               const active = selected === mint;
               return (
-                <motion.li
-                  key={mint}
-                  layout
-                  initial={{ opacity: 0, y: 14 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.04, type: "spring", stiffness: 260, damping: 24 }}
-                  className={cn("group premium-card relative flex items-start overflow-hidden rounded-xl transition-transform duration-300 hover:-translate-y-0.5", active && "premium-active")}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="watchlist-active-bar"
-                      aria-hidden
-                      className="absolute inset-y-2 left-0 w-1 rounded-full bg-gradient-brand shadow-[0_0_12px_var(--primary)]"
-                    />
-                  )}
-                  <Button
-                    variant="ghost"
-                    aria-label={`Select ${name}`}
-                    aria-pressed={active}
-                    onClick={() => onSelect(mint)}
-                    className="h-auto min-w-0 flex-1 flex-col items-stretch gap-2.5 whitespace-normal p-3 pl-4 text-left hover:bg-transparent"
-                  >
+                <motion.li key={mint} layout initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: Math.min(index, 10) * 0.03 }}
+                  className={cn("group relative flex items-center transition-colors hover:bg-primary/5", active && "bg-primary/10")}>
+                  {active && <motion.span layoutId="watchlist-active-bar" aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-primary shadow-[0_0_10px_var(--primary)]" />}
+                  <button type="button" aria-label={`Select ${name}`} aria-pressed={active} onClick={() => onSelect(mint)}
+                    className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-3 pl-4 pr-1 text-left md:py-2.5">
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span className={cn("relative shrink-0 rounded-full transition-shadow duration-300", active && "shadow-[0_0_16px_color-mix(in_oklab,var(--primary)_55%,transparent)]")}>
-                        <TokenAvatar src={pair?.info?.imageUrl} symbol={pair?.baseToken.symbol ?? "?"} className="h-10 w-10 ring-1 ring-primary/30" />
-                        {pair && (
-                          <span
-                            aria-hidden
-                            className={cn(
-                              "absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-sidebar",
-                              (pair.priceChange.h24 ?? 0) >= 0 ? "bg-up shadow-[0_0_6px_var(--up)]" : "bg-down shadow-[0_0_6px_var(--down)]",
-                            )}
-                          />
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
+                      <TokenAvatar src={pair?.info?.imageUrl} symbol={pair?.baseToken.symbol ?? "?"} className="h-9 w-9 shrink-0 ring-1 ring-primary/25 md:h-8 md:w-8" />
+                      <span className="min-w-0">
                         <span className="block truncate font-display text-sm font-semibold">{name}</span>
-                        <span className="block truncate text-[11px] text-muted-foreground">{pair?.baseToken.name ?? short(mint)}</span>
+                        <span className="num block truncate text-[11px] text-muted-foreground">
+                          {pair ? price(pair.priceUsd) : loading ? "Loading…" : tokens ? "No pair found" : "Unavailable"}
+                        </span>
                       </span>
-                      {pair && <span className="num shrink-0 text-sm font-semibold text-foreground">{price(pair.priceUsd)}</span>}
-                      {loading && !pair && <Loader2 aria-label="Loading coin data" className="animate-spin text-primary" />}
                     </span>
-                    {pair ? (
-                      <span className="grid min-w-0 grid-cols-4 gap-1.5 text-[11px]">
-                        <span className="min-w-0 rounded-md bg-background/40 px-1.5 py-1">
-                          <span className="block text-[9px] uppercase tracking-wider text-muted-foreground">MC</span>
-                          <span className="num block truncate">{usd(pair.marketCap)}</span>
-                        </span>
-                        <span className="min-w-0 rounded-md bg-background/40 px-1.5 py-1">
-                          <span className="block text-[9px] uppercase tracking-wider text-muted-foreground">5m</span>
-                          <Change v={pair.priceChange.m5} className="block truncate" />
-                        </span>
-                        <span className="min-w-0 rounded-md bg-background/40 px-1.5 py-1">
-                          <span className="block text-[9px] uppercase tracking-wider text-muted-foreground">1h</span>
-                          <Change v={pair.priceChange.h1} className="block truncate" />
-                        </span>
-                        <span className="min-w-0 rounded-md bg-background/40 px-1.5 py-1">
-                          <span className="block text-[9px] uppercase tracking-wider text-muted-foreground">24h</span>
-                          <Change v={pair.priceChange.h24} className="block truncate" />
-                        </span>
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-muted-foreground">{loading ? "Loading market data…" : tokens ? "No trading pair found" : "Market data unavailable"}</span>
-                    )}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Remove ${name}`}
-                    title={`Remove ${name}`}
-                    disabled={disabled}
+                    <span className="num w-16 text-right text-xs">{pair ? usd(pair.marketCap) : loading ? <Loader2 aria-label="Loading coin data" className="ml-auto h-3.5 w-3.5 animate-spin text-primary" /> : "—"}</span>
+                    <span className="w-14 text-right text-xs">{pair ? <Change v={pair.priceChange.h24} /> : "—"}</span>
+                  </button>
+                  <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} title={`Remove ${name}`} disabled={disabled}
                     onClick={() => onRemove(mint)}
-                    className="mr-1 mt-2 h-7 w-7 shrink-0 text-muted-foreground transition-opacity hover:text-down max-md:opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-                  >
-                    <Trash2 />
+                    className="mr-1 h-8 w-8 shrink-0 text-muted-foreground hover:text-down md:h-6 md:w-6 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
+                    <Trash2 className="h-3.5 w-3.5" />
                   </Button>
                 </motion.li>
               );
