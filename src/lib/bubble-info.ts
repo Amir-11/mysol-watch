@@ -32,3 +32,10 @@ export function coinXLinks(token: Token) {
     search: `https://x.com/search?q=${encodeURIComponent(token.mint)}&f=live`,
   };
 }
+/** ATH market cap from candle highs scaled by current MC/price ratio; never below current MC. */
+export function athMarketCap(highs: number[], priceUsd: number, marketCap?: number | null): number | null {
+  const mc = marketCap != null && Number.isFinite(marketCap) && marketCap > 0 ? marketCap : null;
+  const valid = highs.filter((h) => Number.isFinite(h) && h > 0);
+  if (!mc || !Number.isFinite(priceUsd) || priceUsd <= 0 || !valid.length) return mc;
+  return Math.max(mc, Math.max(...valid) * (mc / priceUsd));
+}

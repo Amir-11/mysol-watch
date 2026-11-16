@@ -34,3 +34,9 @@ describe("Bubble financial details", () => {
     expect(coinXLinks({ ...token, best: { ...token.best, info: { socials: [{ type: "twitter", url: "https://x.com.evil.test/coin" }] } } }).official).toBeNull();
   });
 });
+import { athMarketCap } from "@/lib/bubble-info";
+describe("athMarketCap", () => {
+  it("scales the highest candle by supply", () => { expect(athMarketCap([1, 4, 2], 2, 1000)).toBe(2000); });
+  it("never reports below current market cap", () => { expect(athMarketCap([1], 2, 1000)).toBe(1000); });
+  it("falls back to market cap without candles", () => { expect(athMarketCap([], 2, 1000)).toBe(1000); });
+});

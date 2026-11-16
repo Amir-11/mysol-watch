@@ -1,12 +1,14 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
+import { useQuery } from "@tanstack/react-query";
+import { getOhlcv } from "@/lib/market.functions";
+import { athMarketCap } from "@/lib/bubble-info";
 import { Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isMint, type Token } from "@/lib/dex";
-import { price, short, usd } from "@/lib/format";
+import { short, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Change } from "./Change";
 import { TokenAvatar } from "./TokenAvatar";
 
 type WatchlistProps = {
@@ -19,6 +21,23 @@ type WatchlistProps = {
   onRemove: (mint: string) => void;
   disabled?: boolean;
 };
+
+function AthCell({ token }: { token: Token }) {
+  const pair = token.best;
+  const q = useQuery({
+    queryKey: ["ath", pair.pairAddress],
+    queryFn: () => getOhlcv({ data: { pair: pair.pairAddress, tf: "1d" } }),
+    staleTime: 10 * 60_000,
+  });
+  const ath = q.data ? athMarketCap(q.data.map((c) => c.high), Number(pair.priceUsd), pair.marketCap) : null;
+  const off = ath && pair.marketCap ? (pair.marketCap / ath - 1) * 100 : null;
+  return (
+    <span className="w-20 text-right">
+      <span className="num block text-xs text-accent">{q.isLoading ? "…" : ath ? usd(ath) : "—"}</span>
+      {off != null && <span className="num block text-[10px] text-muted-foreground">{off > -0.5 ? "at ATH" : `${off.toFixed(0)}%`}</span>}
+    </span>
+  );
+}
 
 export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, onRemove, disabled = false }: WatchlistProps) {
   const [address, setAddress] = useState("");
@@ -81,7 +100,7 @@ export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, on
         )}
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-3 border-b border-border px-4 py-1.5 text-[9px] uppercase tracking-wider text-muted-foreground">
-        <span>Coin</span><span className="w-16 text-right">MC</span><span className="w-14 text-right md:mr-7">24h</span>
+        <span>Coin</span><span className="w-16 text-right">MC</span><span className="w-20 text-right md:mr-7">ATH MC</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {list.length === 0 ? (
@@ -104,12 +123,12 @@ export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, on
                       <span className="min-w-0">
                         <span className="block truncate font-display text-sm font-semibold">{name}</span>
                         <span className="num block truncate text-[11px] text-muted-foreground">
-                          {pair ? price(pair.priceUsd) : loading ? "Loading…" : tokens ? "No pair found" : "Unavailable"}
+                          {pair ? pair.baseToken.name : loading ? "Loading…" : tokens ? "No pair found" : "Unavailable"}
                         </span>
                       </span>
                     </span>
                     <span className="num w-16 text-right text-xs">{pair ? usd(pair.marketCap) : loading ? <Loader2 aria-label="Loading coin data" className="ml-auto h-3.5 w-3.5 animate-spin text-primary" /> : "—"}</span>
-                    <span className="w-14 text-right text-xs">{pair ? <Change v={pair.priceChange.h24} /> : "—"}</span>
+                    {pair && tokens?.[mint] ? <AthCell token={tokens[mint]!} /> : <span className="w-20 text-right text-xs">—</span>}
                   </button>
                   <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} title={`Remove ${name}`} disabled={disabled}
                     onClick={() => onRemove(mint)}
