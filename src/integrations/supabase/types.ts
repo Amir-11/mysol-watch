@@ -17,19 +17,20 @@ export type Database = {
       user_watchlists: {
         Row: {
           mints: string[]
-          theses: Json
+          theses: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           mints?: string[]
-          theses?: Json
+          theses?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
           mints?: string[]
-          theses?: Json
+          theses?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -44,7 +45,7 @@ export type Database = {
         Args: { mint: string; operation: string; thesis?: Json }
         Returns: {
           mints: string[]
-          theses: Json
+          theses: NonNullable<Json>
           updated_at: string
           user_id: string
         }[]
