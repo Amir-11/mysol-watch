@@ -13,7 +13,7 @@ type TF = "m5" | "h1" | "h6" | "h24";
 type Size = "change" | "mc" | "vol";
 type N = SimulationNodeDatum & { id: string; r: number; t: Token };
 
-export function Bubbles({ tokens, onSelect, selected, favoritesOnly = false, favoriteCount = 0, onFavoritesFilterChange }: { tokens: Token[]; onSelect: (m: string) => void; selected: string | null; favoritesOnly?: boolean; favoriteCount?: number; onFavoritesFilterChange?: (value: boolean) => void }) {
+export function Bubbles({ tokens, onSelect, selected, favoritesOnly = false, favoriteCount = 0, onFavoritesFilterChange, favorites = [], onToggleFavorite }: { tokens: Token[]; onSelect: (m: string) => void; selected: string | null; favoritesOnly?: boolean; favoriteCount?: number; onFavoritesFilterChange?: (value: boolean) => void; favorites?: string[]; onToggleFavorite?: (mint: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [tf, setTf] = useState<TF>("h24");
   const [size, setSize] = useState<Size>("change");
@@ -112,8 +112,8 @@ export function Bubbles({ tokens, onSelect, selected, favoritesOnly = false, fav
             </Button>
             </HoverCardTrigger>
             <Portal>
-              <HoverCardContent role="dialog" aria-label={`${n.t.best.baseToken.symbol} preview`} side={dimensions.width < 400 ? "top" : "right"} align="center" sideOffset={12} collisionPadding={12} sticky="always" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setHovered(null); } }} className="max-h-[calc(100dvh-24px)] w-[340px] max-w-[calc(100vw-24px)] overflow-y-auto border-primary/30 bg-popover p-4 shadow-lg motion-reduce:animate-none">
-                <BubblePreview token={tokens.find((t) => t.mint === n.id) ?? n.t} onSelect={onSelect} onClose={() => setHovered(null)} />
+              <HoverCardContent role="dialog" aria-label={`${n.t.best.baseToken.symbol} preview`} side={dimensions.width < 400 ? "top" : "right"} align="center" sideOffset={12} collisionPadding={12} sticky="always" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setHovered(null); } }} className="max-h-[min(calc(100dvh-24px),var(--radix-hover-card-content-available-height))] w-[340px] max-w-[calc(100vw-24px)] overflow-y-auto border-primary/30 bg-popover p-4 shadow-lg motion-reduce:animate-none">
+                <BubblePreview token={tokens.find((t) => t.mint === n.id) ?? n.t} onSelect={onSelect} onClose={() => setHovered(null)} favorite={favorites.includes(n.id)} {...(onToggleFavorite ? { onToggleFavorite } : {})} />
               </HoverCardContent>
             </Portal>
             </HoverCard>

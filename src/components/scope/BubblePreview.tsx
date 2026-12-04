@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, Check, ExternalLink, Loader2, NotebookPen, Pencil, X } from "lucide-react";
+import { ArrowUpRight, Check, ExternalLink, Loader2, NotebookPen, Pencil, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Token } from "@/lib/dex";
 import { getSecurity } from "@/lib/market.functions";
@@ -10,8 +10,9 @@ import { pct, short, usd } from "@/lib/format";
 import { useThesis } from "@/lib/thesis";
 import { TokenAvatar } from "./TokenAvatar";
 import { Change } from "./Change";
+import { cn } from "@/lib/utils";
 
-export function BubblePreview({ token, onSelect, onClose }: { token: Token; onSelect: (mint: string) => void; onClose: () => void }) {
+export function BubblePreview({ token, onSelect, onClose, favorite = false, onToggleFavorite }: { token: Token; onSelect: (mint: string) => void; onClose: () => void; favorite?: boolean; onToggleFavorite?: (mint: string) => void }) {
   const securityFn = useServerFn(getSecurity);
   const security = useQuery({
     queryKey: ["sec", token.mint],
@@ -29,14 +30,19 @@ export function BubblePreview({ token, onSelect, onClose }: { token: Token; onSe
 
   return (
     <div className="space-y-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <TokenAvatar src={p.info?.imageUrl} symbol={p.baseToken.symbol} className="h-10 w-10" />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <div className="flex min-w-0 items-center gap-3">
+        <TokenAvatar src={p.info?.imageUrl} symbol={p.baseToken.symbol} className="h-10 w-10 shrink-0" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-display text-base font-bold">{p.baseToken.symbol}</h3>
           <p className="truncate text-xs text-muted-foreground">{p.baseToken.name}</p>
         </div>
-        <Change v={p.priceChange.h24} className="text-xs" />
+        <Change v={p.priceChange.h24} className="shrink-0 text-xs" />
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+        {onToggleFavorite && <Button variant="ghost" size="icon" aria-label={`${favorite ? "Unfavorite" : "Favorite"} ${p.baseToken.symbol}`} title={favorite ? "Remove from favorites" : "Add to favorites"} aria-pressed={favorite} onClick={() => onToggleFavorite(token.mint)} className={cn("h-8 w-8", favorite ? "text-primary" : "text-muted-foreground hover:text-primary")}><Star className={cn("h-4 w-4", favorite && "fill-current")} /></Button>}
         <Button variant="ghost" size="icon" aria-label="Close coin preview" title="Close preview" onClick={onClose} className="h-7 w-7 shrink-0 text-muted-foreground"><X /></Button>
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-5 gap-y-3 border-y border-border py-3">

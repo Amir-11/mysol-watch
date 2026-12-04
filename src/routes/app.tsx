@@ -127,7 +127,7 @@ function Index() {
         </div>
         <main className={cn("min-h-0 overflow-y-auto", mobilePane === "list" && "max-md:hidden")}>
           {view === "bubbles" ? (
-            <div className="h-full p-2 md:p-4"><Bubbles tokens={bubbleTokens} onSelect={pick} selected={selected} favoritesOnly={favoritesOnly} favoriteCount={activeFavorites.length} onFavoritesFilterChange={setFavoritesOnly} /></div>
+            <div className="h-full p-2 md:p-4"><Bubbles tokens={bubbleTokens} onSelect={pick} selected={selected} favoritesOnly={favoritesOnly} favoriteCount={activeFavorites.length} onFavoritesFilterChange={setFavoritesOnly} favorites={activeFavorites} onToggleFavorite={(mint) => setFavorites((current) => toggleFavorite(current, mint))} /></div>
           ) : token ? <TokenDetail key={token.mint} token={token} /> : (
             <div className="grid h-full place-items-center p-8 text-center text-sm text-muted-foreground">
               {!ready || (q.isLoading && list.length) ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> :
