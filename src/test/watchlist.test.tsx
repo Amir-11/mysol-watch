@@ -46,4 +46,15 @@ describe("Watchlist controls", () => {
     expect(onRemove).toHaveBeenCalledExactlyOnceWith(mint);
     expect(onSelect).not.toHaveBeenCalled();
   });
+
+  it("favorites a coin without selecting or removing it", () => {
+    const onToggleFavorite = vi.fn();
+    const onSelect = vi.fn();
+    const onRemove = vi.fn();
+    render(<Watchlist list={[mint]} tokens={undefined} loading={false} selected={null} onAdd={vi.fn()} onSelect={onSelect} onRemove={onRemove} onToggleFavorite={onToggleFavorite} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Favorite / }));
+    expect(onToggleFavorite).toHaveBeenCalledExactlyOnceWith(mint);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onRemove).not.toHaveBeenCalled();
+  });
 });

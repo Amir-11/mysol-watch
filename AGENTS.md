@@ -35,3 +35,4 @@ use the editor.
 - Keep watchlist presentation in a callback-driven scope component; the page owns selection and persistence so add, select, and remove share one source of truth.
 - Bubble previews load holder reports on demand using the shared security query cache; keep valuation and link selection in browser-safe helpers so financial rules can be tested independently.
 - One root WatchlistProvider owns session, watchlist, theses and the auth subscription; atomic invoker-rights database mutations avoid overwriting concurrent coin edits.
+- Favorite stars and bubble filtering use page-owned session state with browser-safe helpers; keep this presentation filter separate from saved account coins and reset it when the account changes.

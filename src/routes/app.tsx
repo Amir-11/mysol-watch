@@ -12,6 +12,7 @@ import { Bubbles } from "@/components/scope/Bubbles";
 import { AccountControl } from "@/components/scope/AccountControl";
 import { Button } from "@/components/ui/button";
 import { PinnedPrices } from "@/components/scope/PinnedPrices";
+import { filterFavoriteTokens, toggleFavorite } from "@/lib/favorites";
 
 export const Route = createFileRoute("/app")({
   head: () => ({
@@ -50,7 +51,10 @@ function Ticker({ tokens, onSelect }: { tokens: Token[]; onSelect: (m: string) =
 }
 
 function Index() {
-  const { list, ready, add, remove, saving, error, retry } = useWatchlist();
+  const { list, ready, add, remove, saving, error, retry, user } = useWatchlist();
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  useEffect(() => { setFavorites([]); setFavoritesOnly(false); }, [user?.id]);
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState<"terminal" | "bubbles">("bubbles");
   const key = useMemo(() => [...list].sort().join(","), [list]);
@@ -68,6 +72,8 @@ function Index() {
   }, [ready, list, selected]);
 
   const tracked = useMemo(() => list.map((m) => q.data?.[m]).filter(Boolean) as Token[], [q.data, list]);
+  const activeFavorites = useMemo(() => favorites.filter((mint) => list.includes(mint)), [favorites, list]);
+  const bubbleTokens = useMemo(() => filterFavoriteTokens(tracked, activeFavorites, favoritesOnly), [tracked, activeFavorites, favoritesOnly]);
   const totals = useMemo(() => {
     const mc = tracked.reduce((a, x) => a + (x.best.marketCap ?? 0), 0);
     const vol = tracked.reduce((a, x) => a + x.best.volume.h24, 0);
@@ -113,14 +119,15 @@ function Index() {
       {error && <div role="alert" className="flex items-center justify-between gap-3 border-b border-border bg-destructive/10 px-4 py-2 text-xs text-down"><span>{error}</span><Button variant="outline" size="sm" onClick={retry}>Retry</Button></div>}
       <div className="hidden md:block"><Ticker tokens={tracked} onSelect={pick} /></div>
       <div className="border-b border-border px-3 py-1.5 md:hidden"><PinnedPrices /></div>
-      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[320px_1fr]">
+      <div className="grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[380px_1fr]">
         <div className={cn("min-h-0", mobilePane !== "list" && "max-md:hidden")}>
           <Watchlist list={list} tokens={q.data} loading={q.isFetching && !q.data} selected={selected}
+            favorites={activeFavorites} onToggleFavorite={(mint) => setFavorites((current) => toggleFavorite(current, mint))}
             onSelect={pick} onAdd={(mint) => { void add(mint); }} onRemove={(mint) => { void remove(mint); }} disabled={!ready || saving} />
         </div>
         <main className={cn("min-h-0 overflow-y-auto", mobilePane === "list" && "max-md:hidden")}>
           {view === "bubbles" ? (
-            <div className="h-full p-2 md:p-4"><Bubbles tokens={tracked} onSelect={pick} selected={selected} /></div>
+            <div className="h-full p-2 md:p-4"><Bubbles tokens={bubbleTokens} onSelect={pick} selected={selected} favoritesOnly={favoritesOnly} favoriteCount={activeFavorites.length} onFavoritesFilterChange={setFavoritesOnly} /></div>
           ) : token ? <TokenDetail key={token.mint} token={token} /> : (
             <div className="grid h-full place-items-center p-8 text-center text-sm text-muted-foreground">
               {!ready || (q.isLoading && list.length) ? <Loader2 className="h-5 w-5 animate-spin text-primary" /> :

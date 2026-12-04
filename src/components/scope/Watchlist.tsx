@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { useQuery } from "@tanstack/react-query";
 import { getOhlcv } from "@/lib/market.functions";
 import { athMarketCap } from "@/lib/bubble-info";
-import { Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { Loader2, Plus, Search, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isMint, type Token } from "@/lib/dex";
@@ -20,6 +20,8 @@ type WatchlistProps = {
   onAdd: (mint: string) => void;
   onRemove: (mint: string) => void;
   disabled?: boolean;
+  favorites?: string[];
+  onToggleFavorite?: (mint: string) => void;
 };
 
 function AthCell({ token }: { token: Token }) {
@@ -39,7 +41,7 @@ function AthCell({ token }: { token: Token }) {
   );
 }
 
-export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, onRemove, disabled = false }: WatchlistProps) {
+export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, onRemove, disabled = false, favorites = [], onToggleFavorite }: WatchlistProps) {
   const [address, setAddress] = useState("");
   const [filter, setFilter] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +110,8 @@ export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, on
         ) : (
           <ul className="divide-y divide-border/60">
             {shown.map((mint, index) => {
-              const pair = tokens?.[mint]?.best;
+              const token = tokens?.[mint];
+              const pair = token?.best;
               const name = pair?.baseToken.symbol ?? short(mint);
               const active = selected === mint;
               return (
@@ -116,25 +119,31 @@ export function Watchlist({ list, tokens, loading, selected, onSelect, onAdd, on
                   transition={{ delay: Math.min(index, 10) * 0.03 }}
                   className={cn("group relative flex items-center transition-colors hover:bg-primary/5", active && "bg-primary/10")}>
                   {active && <motion.span layoutId="watchlist-active-bar" aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-primary shadow-[0_0_10px_var(--primary)]" />}
-                  <button type="button" aria-label={`Select ${name}`} aria-pressed={active} onClick={() => onSelect(mint)}
-                    className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 py-3 pl-4 pr-1 text-left md:py-2.5">
+                  <Button variant="ghost" type="button" aria-label={`Select ${name}`} aria-pressed={active} onClick={() => onSelect(mint)}
+                    className="grid h-auto min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-none py-3 pl-3 pr-1 text-left hover:bg-transparent md:py-2.5">
                     <span className="flex min-w-0 items-center gap-2.5">
                       <TokenAvatar src={pair?.info?.imageUrl} symbol={pair?.baseToken.symbol ?? "?"} className="h-9 w-9 shrink-0 ring-1 ring-primary/25 md:h-8 md:w-8" />
                       <span className="min-w-0">
                         <span className="block truncate font-display text-sm font-semibold">{name}</span>
-                        <span className="num block truncate text-[11px] text-muted-foreground">
+                        <span className="block whitespace-normal break-words text-[11px] font-normal leading-snug text-muted-foreground">
                           {pair ? pair.baseToken.name : loading ? "Loading…" : tokens ? "No pair found" : "Unavailable"}
                         </span>
                       </span>
                     </span>
                     <span className="num w-16 text-right text-xs">{pair ? usd(pair.marketCap) : loading ? <Loader2 aria-label="Loading coin data" className="ml-auto h-3.5 w-3.5 animate-spin text-primary" /> : "—"}</span>
-                    {pair && tokens?.[mint] ? <AthCell token={tokens[mint]!} /> : <span className="w-20 text-right text-xs">—</span>}
-                  </button>
+                    {token ? <AthCell token={token} /> : <span className="w-20 text-right text-xs">—</span>}
+                  </Button>
+                  <div className="mr-1 flex shrink-0 flex-col items-center">
+                  {onToggleFavorite && <Button variant="ghost" size="icon" aria-label={`${favorites.includes(mint) ? "Unfavorite" : "Favorite"} ${name}`} aria-pressed={favorites.includes(mint)} title={`${favorites.includes(mint) ? "Unfavorite" : "Favorite"} ${name}`}
+                    onClick={() => onToggleFavorite(mint)} className={cn("h-8 w-8", favorites.includes(mint) ? "text-primary" : "text-muted-foreground hover:text-primary")}>
+                    <Star className={cn("h-4 w-4", favorites.includes(mint) && "fill-current")} />
+                  </Button>}
                   <Button variant="ghost" size="icon" aria-label={`Remove ${name}`} title={`Remove ${name}`} disabled={disabled}
                     onClick={() => onRemove(mint)}
                     className="mr-1 h-8 w-8 shrink-0 text-muted-foreground hover:text-down md:h-6 md:w-6 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
+                  </div>
                 </motion.li>
               );
             })}

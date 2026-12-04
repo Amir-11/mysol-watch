@@ -7,12 +7,13 @@ import { BubblePreview } from "./BubblePreview";
 import type { Token } from "@/lib/dex";
 import { pct, usd } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Star } from "lucide-react";
 
 type TF = "m5" | "h1" | "h6" | "h24";
 type Size = "change" | "mc" | "vol";
 type N = SimulationNodeDatum & { id: string; r: number; t: Token };
 
-export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSelect: (m: string) => void; selected: string | null }) {
+export function Bubbles({ tokens, onSelect, selected, favoritesOnly = false, favoriteCount = 0, onFavoritesFilterChange }: { tokens: Token[]; onSelect: (m: string) => void; selected: string | null; favoritesOnly?: boolean; favoriteCount?: number; onFavoritesFilterChange?: (value: boolean) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const [tf, setTf] = useState<TF>("h24");
   const [size, setSize] = useState<Size>("change");
@@ -74,6 +75,10 @@ export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSel
     <div className="glass neon-border flex h-full min-h-[420px] flex-col overflow-hidden rounded-2xl">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <span className="font-display text-xs">Bubble map</span>
+        {onFavoritesFilterChange && <div role="group" aria-label="Bubble watchlist" className="flex items-center rounded-md bg-muted p-0.5">
+          <Button variant="ghost" size="sm" aria-pressed={!favoritesOnly} onClick={() => onFavoritesFilterChange(false)} className={cn("h-8 px-2 text-xs", !favoritesOnly && "bg-primary/15 text-primary")}>All coins</Button>
+          <Button variant="ghost" size="sm" aria-pressed={favoritesOnly} onClick={() => onFavoritesFilterChange(true)} className={cn("h-8 gap-1 px-2 text-xs", favoritesOnly && "bg-primary/15 text-primary")}><Star className={cn("h-3.5 w-3.5", favoritesOnly && "fill-current")} />Favorites <span className="num">{favoriteCount}</span></Button>
+        </div>}
         <div className="ml-auto flex rounded-lg bg-muted p-0.5 text-[11px]">
           {(["m5", "h1", "h6", "h24"] as TF[]).map((k) => (
              <Button variant="ghost" key={k} onClick={() => setTf(k)} className={cn("num h-auto rounded-md px-2 py-1 text-[11px]", tf === k ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{k.replace("m5", "5m").replace("h", "") + (k.startsWith("h") ? "h" : "")}</Button>
@@ -114,7 +119,7 @@ export function Bubbles({ tokens, onSelect, selected }: { tokens: Token[]; onSel
             </HoverCard>
           );
         })}
-        {!tokens.length && <p className="absolute inset-0 grid place-items-center text-sm text-muted-foreground">Add coins to see bubbles.</p>}
+        {!tokens.length && <p className="absolute inset-0 grid place-items-center px-4 text-center text-sm text-muted-foreground">{favoritesOnly ? "No favorite coins yet." : "Add coins to see bubbles."}</p>}
       </div>
     </div>
   );
